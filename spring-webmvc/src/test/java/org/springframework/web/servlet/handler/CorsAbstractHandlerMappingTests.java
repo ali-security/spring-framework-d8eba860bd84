@@ -30,6 +30,7 @@ import org.springframework.beans.DirectFieldAccessor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.test.MockHttpServletRequest;
+import org.springframework.mock.web.test.MockHttpServletResponse;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.HttpRequestHandler;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -87,8 +88,34 @@ class CorsAbstractHandlerMappingTests {
 		HandlerExecutionChain chain = handlerMapping.getHandler(this.request);
 
 		assertThat(chain).isNotNull();
-		boolean condition = chain.getHandler() instanceof SimpleHandler;
-		assertThat(condition).isTrue();
+		assertThat(chain.getHandler()).isNotNull();
+		assertThat(chain.getHandler().getClass().getSimpleName()).isEqualTo("PreFlightHandler");
+	}
+
+	@Test
+	void preflightRequestWithoutCorsConfigurationProviderIsRejected() throws Exception {
+		this.request.setMethod(RequestMethod.OPTIONS.name());
+		this.request.setRequestURI("/foo");
+		this.request.addHeader(HttpHeaders.ORIGIN, "https://domain2.com");
+		this.request.addHeader(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET");
+		HandlerExecutionChain chain = handlerMapping.getHandler(this.request);
+
+		assertThat(chain).isNotNull();
+		assertThat(chain.getHandler()).isNotInstanceOf(SimpleHandler.class);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		((HttpRequestHandler) chain.getHandler()).handleRequest(this.request, response);
+		assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+	}
+
+	@Test
+	void optionsRequestWithAccessControlRequestMethodWithoutOrigin() throws Exception {
+		this.request.setMethod(RequestMethod.OPTIONS.name());
+		this.request.setRequestURI("/foo");
+		this.request.addHeader(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET");
+		HandlerExecutionChain chain = handlerMapping.getHandler(this.request);
+
+		assertThat(chain).isNotNull();
+		assertThat(chain.getHandler()).isInstanceOf(SimpleHandler.class);
 	}
 
 	@Test

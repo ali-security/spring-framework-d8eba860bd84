@@ -30,6 +30,7 @@ import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
 import org.springframework.lang.Nullable;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.util.Assert;
@@ -412,7 +413,7 @@ public abstract class AbstractHandlerMapping extends WebApplicationObjectSupport
 			logger.debug("Mapped to " + executionChain.getHandler());
 		}
 
-		if (hasCorsConfigurationSource(handler)) {
+		if (hasCorsConfigurationSource(handler) || isPreFlightRequest(request)) {
 			CorsConfiguration config = (this.corsConfigurationSource != null ? this.corsConfigurationSource.getCorsConfiguration(request) : null);
 			CorsConfiguration handlerConfig = getCorsConfiguration(handler, request);
 			config = (config != null ? config.combine(handlerConfig) : handlerConfig);
@@ -525,7 +526,7 @@ public abstract class AbstractHandlerMapping extends WebApplicationObjectSupport
 	protected HandlerExecutionChain getCorsHandlerExecutionChain(HttpServletRequest request,
 			HandlerExecutionChain chain, @Nullable CorsConfiguration config) {
 
-		if (CorsUtils.isPreFlightRequest(request)) {
+		if (isPreFlightRequest(request)) {
 			HandlerInterceptor[] interceptors = chain.getInterceptors();
 			chain = new HandlerExecutionChain(new PreFlightHandler(config), interceptors);
 		}
@@ -533,6 +534,17 @@ public abstract class AbstractHandlerMapping extends WebApplicationObjectSupport
 			chain.addInterceptor(0, new CorsInterceptor(config));
 		}
 		return chain;
+	}
+
+	/**
+	 * Return {@code true} if the request is a valid CORS pre-flight one, i.e. an
+	 * {@code OPTIONS} request with both the {@code Origin} and the
+	 * {@code Access-Control-Request-Method} headers present.
+	 * @param request the current request
+	 * @see CorsUtils#isPreFlightRequest(HttpServletRequest)
+	 */
+	static boolean isPreFlightRequest(HttpServletRequest request) {
+		return (CorsUtils.isPreFlightRequest(request) && request.getHeader(HttpHeaders.ORIGIN) != null);
 	}
 
 

@@ -192,7 +192,7 @@ public final class ConsumesRequestCondition extends AbstractRequestCondition<Con
 	@Override
 	@Nullable
 	public ConsumesRequestCondition getMatchingCondition(HttpServletRequest request) {
-		if (CorsUtils.isPreFlightRequest(request)) {
+		if (CorsUtils.isPreFlightRequest(request) && request.getHeader(HttpHeaders.ORIGIN) != null) {
 			return EMPTY_CONDITION;
 		}
 		if (isEmpty()) {

@@ -111,7 +111,7 @@ public final class RequestMethodsRequestCondition extends AbstractRequestConditi
 	@Override
 	@Nullable
 	public RequestMethodsRequestCondition getMatchingCondition(HttpServletRequest request) {
-		if (CorsUtils.isPreFlightRequest(request)) {
+		if (CorsUtils.isPreFlightRequest(request) && request.getHeader(HttpHeaders.ORIGIN) != null) {
 			return matchPreFlight(request);
 		}
 
